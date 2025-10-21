@@ -1,0 +1,51 @@
+name: Seed CineChain Common Models
+on: { workflow_dispatch: {} }
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write files
+        run: |
+          set -euo pipefail
+          mkdir -p cinechain_common models
+
+          cat > cinechain_common/__init__.py <<'EOF'
+          """CineChain Common Models"""
+          from .models import VettedEntity
+          EOF
+
+          cat > cinechain_common/models.py <<'EOF'
+          from pydantic import BaseModel, Field
+          from typing import List, Dict, Any, Optional
+
+          class VetSource(BaseModel):
+              source: str
+              details: Dict[str, Any] = {}
+
+          class VettedEntity(BaseModel):
+              entity: str
+              ein: Optional[str] = None
+              summary_score: float = Field(..., ge=0.0, le=1.0)
+              alerts: List[Dict[str, Any]] = []
+              results: Dict[str, Any]
+              sources: List[VetSource] = []
+          EOF
+
+          cat > README.md <<'EOF'
+          # CineChain Common
+          Shared Pydantic models for message passing between CineChain microservices.
+          - **VettedEntity**: standard payload for transmitting compliance-vetted business data.
+          EOF
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Seed CineChain Common Models (VettedEntity)" || echo "Nothing to commit"
+          git push
